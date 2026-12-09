@@ -36,13 +36,13 @@ public class ImageCache {
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     public static TextureData getTexture(String url, int time) {
-        if (url == null || url.isEmpty()) return null;
+        if (url == null || (!url.startsWith("http://") && !url.startsWith("https://"))) return null;
         if (FAILED.contains(url)) return null;
 
         List<TextureData> frames = GIF_CACHE.get(url);
         if (frames != null && !frames.isEmpty()) {
             int tick = (int)(System.currentTimeMillis() / 100);
-            return frames.get(tick % frames.size());
+            return frames.get(Math.floorMod(tick, frames.size()));
         }
 
         if (CACHE.containsKey(url)) return CACHE.get(url);
@@ -51,13 +51,20 @@ public class ImageCache {
         return null;
     }
 
+    public static boolean hasFailed(String url) {
+        return FAILED.contains(url) || (!url.startsWith("http://") && !url.startsWith("https://"));
+    }
+
     private static void loadMediaAsync(String originalUrl) {
-        if (LOADING.contains(originalUrl)) return;
-        LOADING.add(originalUrl);
+        if (!LOADING.add(originalUrl)) return;
 
         CompletableFuture.runAsync(() -> {
             try {
                 String resolvedUrl = resolveUrl(originalUrl);
+                if (!resolvedUrl.startsWith("http://") && !resolvedUrl.startsWith("https://")) {
+                    FAILED.add(originalUrl);
+                    return;
+                }
 
                 URLConnection conn = new URL(resolvedUrl).openConnection();
                 conn.setConnectTimeout(5000);
@@ -158,7 +165,10 @@ public class ImageCache {
 
     private static void loadStaticImage(InputStream stream, String originalUrl) throws Exception {
         BufferedImage buffered = ImageIO.read(stream);
-        if (buffered == null) return;
+        if (buffered == null) {
+            FAILED.add(originalUrl);
+            return;
+        }
 
         NativeImage image = bufferedToNative(buffered);
         int width = buffered.getWidth();

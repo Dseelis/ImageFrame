@@ -1,6 +1,8 @@
 package com.dseel.imageframe.network;
 
+import com.dseel.imageframe.common.FrameAttachments;
 import com.dseel.imageframe.common.ModEntityTypes;
+import com.dseel.imageframe.common.ModItems;
 import com.dseel.imageframe.entity.ImageFrameEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -53,47 +55,29 @@ public record SpawnImageFramePacket(
             ServerPlayer player = (ServerPlayer) ctx.player();
             ServerLevel level = player.serverLevel();
 
+            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+
             String url = pkt.url().trim();
-            if (url.isEmpty()) return;
+            if (!url.startsWith("http://") && !url.startsWith("https://")) return;
 
-            // 💥 берём РОВНО ту рамку
             Entity entity = level.getEntity(pkt.frameId());
-            if (!(entity instanceof ItemFrame itemFrame)) return;
+            if (!(entity instanceof ItemFrame itemFrame)
+                    || !player.canInteractWithEntity(itemFrame, 1.0)
+                    || FrameAttachments.findImage(itemFrame) != null) return;
 
-            // ❌ уже используется
-            if (itemFrame.isInvisible()) return;
+            ImageFrameEntity image = new ImageFrameEntity(ModEntityTypes.IMAGE_FRAME.get(), level);
+            image.setPos(itemFrame.getX(), itemFrame.getY(), itemFrame.getZ());
+            image.setFacingDirection(itemFrame.getDirection());
+            image.setImageUrl(url);
+            image.setWidth(pkt.width());
+            image.setHeight(pkt.height());
+            image.setMirrored(pkt.mirrored());
+            image.setStartTime((int) (System.currentTimeMillis() / 50));
+            image.attachTo(itemFrame, player.getUUID());
 
-            // ❌ уже есть картинка
-            boolean hasImage = !level.getEntitiesOfClass(
-                    ImageFrameEntity.class,
-                    itemFrame.getBoundingBox().inflate(0.1)
-            ).isEmpty();
-
-            if (hasImage) return;
-
-            // 🔥 создаём картинку
-            ImageFrameEntity img = new ImageFrameEntity(
-                    ModEntityTypes.IMAGE_FRAME.get(), level
-            );
-
-            img.setPos(
-                    itemFrame.getX(),
-                    itemFrame.getY(),
-                    itemFrame.getZ()
-            );
-
-            img.setFacingDirection(itemFrame.getDirection());
-
-            img.setImageUrl(url);
-            img.setWidth(pkt.width());
-            img.setHeight(pkt.height());
-            img.setMirrored(pkt.mirrored());
-            img.setStartTime((int)(System.currentTimeMillis() / 50));
-
-            level.addFreshEntity(img);
-
-            // 👻 скрываем рамку
-            itemFrame.setInvisible(true);
+            if (level.addFreshEntity(image)) {
+                itemFrame.setInvisible(true);
+            }
         });
     }
 }

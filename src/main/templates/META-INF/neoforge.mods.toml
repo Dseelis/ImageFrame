@@ -4,20 +4,20 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="imageframe"
-version="1.0.3"
+version="${mod_version}"
 displayName="Image Frame"
 logoFile="icon.png"
-description='''Place images from URLs on your walls using Shift+RMB on any item frame or painting.'''
+description='''Place images from URLs using a screwdriver, and browse them from the in-game gallery.'''
 authors="Dseelis"
 
-[[dependencies.steamcore]]
+[[dependencies.imageframe]]
     modId="neoforge"
     type="required"
     versionRange="[21.1.227,)"
     ordering="AFTER"
     side="BOTH"
 
-[[dependencies.steamcore]]
+[[dependencies.imageframe]]
     modId="minecraft"
     type="required"
     versionRange="[1.21.1]"

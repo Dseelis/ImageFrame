@@ -1,6 +1,7 @@
 package com.dseel.imageframe;
 
 import com.dseel.imageframe.common.ModEntityTypes;
+import com.dseel.imageframe.common.ModItems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 
@@ -11,6 +12,7 @@ public class ImageFrameMod {
 
     public ImageFrameMod(IEventBus modEventBus) {
         ModEntityTypes.ENTITY_TYPES.register(modEventBus);
-        // Network packets are registered via @SubscribeEvent in ModNetwork
+        ModItems.ITEMS.register(modEventBus);
+        ModItems.CREATIVE_TABS.register(modEventBus);
     }
 }

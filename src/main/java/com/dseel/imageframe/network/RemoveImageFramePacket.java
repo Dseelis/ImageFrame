@@ -1,5 +1,7 @@
 package com.dseel.imageframe.network;
 
+import com.dseel.imageframe.common.FrameAttachments;
+import com.dseel.imageframe.common.ModItems;
 import com.dseel.imageframe.entity.ImageFrameEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -8,11 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-
-import java.util.List;
 
 public record RemoveImageFramePacket(int entityId) implements CustomPacketPayload {
 
@@ -36,24 +34,12 @@ public record RemoveImageFramePacket(int entityId) implements CustomPacketPayloa
     public static void handle(RemoveImageFramePacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) ctx.player();
+            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+
             ServerLevel level = player.serverLevel();
             Entity entity = level.getEntity(pkt.entityId());
-
-            if (entity instanceof ImageFrameEntity frame) {
-                double px = frame.getX();
-                double py = frame.getY();
-                double pz = frame.getZ();
-
-                List<ItemFrame> nearby = level.getEntitiesOfClass(
-                        ItemFrame.class,
-                        new AABB(px - 0.6, py - 0.6, pz - 0.6,
-                                 px + 0.6, py + 0.6, pz + 0.6)
-                );
-                for (ItemFrame itemFrame : nearby) {
-                    itemFrame.setInvisible(false);
-                }
-
-                frame.discard();
+            if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
+                FrameAttachments.removeImage(frame);
             }
         });
     }

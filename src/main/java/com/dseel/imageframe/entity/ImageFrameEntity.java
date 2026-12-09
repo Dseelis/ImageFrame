@@ -1,14 +1,21 @@
 package com.dseel.imageframe.entity;
 
+import com.dseel.imageframe.common.FrameAttachments;
+import com.dseel.imageframe.gallery.GalleryData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
+
+import java.util.Optional;
+import java.util.UUID;
 
 public class ImageFrameEntity extends Entity {
 
@@ -25,6 +32,12 @@ public class ImageFrameEntity extends Entity {
     private static final EntityDataAccessor<Boolean> MIRRORED =
             SynchedEntityData.defineId(ImageFrameEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Optional<UUID>> BACKING_FRAME =
+            SynchedEntityData.defineId(ImageFrameEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+
+    private UUID owner;
+    private boolean backingFrameInvisible;
+
     public ImageFrameEntity(EntityType<?> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -39,6 +52,7 @@ public class ImageFrameEntity extends Entity {
         builder.define(FACING_INT, Direction.NORTH.get3DDataValue());
         builder.define(START_TIME, 0);
         builder.define(MIRRORED, false);
+        builder.define(BACKING_FRAME, Optional.empty());
     }
 
     @Override
@@ -97,6 +111,11 @@ public class ImageFrameEntity extends Entity {
         this.setFacingDirection(Direction.from3DDataValue(tag.getInt("FacingDir")));
         this.setStartTime(tag.getInt("StartTime"));
         this.setMirrored(tag.getBoolean("Mirrored"));
+        if (tag.hasUUID("BackingFrame")) {
+            this.entityData.set(BACKING_FRAME, Optional.of(tag.getUUID("BackingFrame")));
+        }
+        this.backingFrameInvisible = tag.getBoolean("BackingFrameInvisible");
+        this.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 
     @Override
@@ -105,6 +124,9 @@ public class ImageFrameEntity extends Entity {
 
         if (this.level().isClientSide) {
             this.refreshDimensions();
+        } else if (this.level() instanceof ServerLevel level
+                && GalleryData.get(level.getServer()).isPendingRemoval(getUUID())) {
+            FrameAttachments.removeImage(this);
         }
     }
 
@@ -116,6 +138,31 @@ public class ImageFrameEntity extends Entity {
         tag.putInt("FacingDir", this.getFacingDirection().get3DDataValue());
         tag.putInt("StartTime", this.getStartTime());
         tag.putBoolean("Mirrored", this.isMirrored());
+        if (getBackingFrame() != null) {
+            tag.putUUID("BackingFrame", getBackingFrame());
+            tag.putBoolean("BackingFrameInvisible", backingFrameInvisible);
+        }
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
+        }
+    }
+
+    public void attachTo(ItemFrame frame, UUID owner) {
+        this.entityData.set(BACKING_FRAME, Optional.of(frame.getUUID()));
+        this.backingFrameInvisible = frame.isInvisible();
+        this.owner = owner;
+    }
+
+    public UUID getBackingFrame() {
+        return this.entityData.get(BACKING_FRAME).orElse(null);
+    }
+
+    public boolean wasBackingFrameInvisible() {
+        return backingFrameInvisible;
+    }
+
+    public UUID getOwner() {
+        return owner;
     }
 
     public String getImageUrl() {

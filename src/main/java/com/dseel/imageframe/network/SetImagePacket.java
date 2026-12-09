@@ -1,6 +1,8 @@
 package com.dseel.imageframe.network;
 
+import com.dseel.imageframe.common.ModItems;
 import com.dseel.imageframe.entity.ImageFrameEntity;
+import com.dseel.imageframe.gallery.GalleryData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -45,17 +47,19 @@ public record SetImagePacket(int entityId, String url, int width, int height, bo
     public static void handle(SetImagePacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             ServerPlayer player = (ServerPlayer) ctx.player();
+            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+
             ServerLevel level = player.serverLevel();
             Entity entity = level.getEntity(pkt.entityId());
 
-            if (entity instanceof ImageFrameEntity frame) {
-                // Basic URL validation
+            if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
                 String url = pkt.url().trim();
                 if (!url.isEmpty() && (url.startsWith("http://") || url.startsWith("https://"))) {
                     frame.setImageUrl(url);
                     frame.setWidth(pkt.width());
                     frame.setHeight(pkt.height());
                     frame.setMirrored(pkt.mirrored());
+                    GalleryData.get(level.getServer()).put(frame);
                 }
             }
         });

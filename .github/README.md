@@ -1,2 +1,9 @@
 # ImageFrame
-Place images from URLs on your walls using Shift+RMB on any item frame or painting.
+
+Place images from HTTP or HTTPS URLs on item frames in Minecraft 1.21.1 with NeoForge.
+
+- Right-click an item frame with the screwdriver to add or edit an image. Left-click an image with the screwdriver to remove it.
+- Find both items in the ImageFrame tab in Creative mode.
+- Craft the screwdriver with a stick and an iron ingot arranged diagonally, with the ingot above and to the right of the stick.
+- Craft a transparent frame from an item frame and a glass block. It can display both URL images and ordinary items.
+- Run `/imageframe list` to browse pictures across dimensions. Hover over an entry for a preview, or select it to open the delete option. You can delete your own pictures and nearby pictures. Operators and single-player world owners can delete any picture.
