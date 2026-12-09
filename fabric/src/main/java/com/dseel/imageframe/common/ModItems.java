@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 
 import java.util.function.Supplier;
@@ -34,10 +35,16 @@ public class ModItems {
                     output.accept(TRANSPARENT_FRAME.get());
                 })
                 .build());
-        ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("tools_and_utilities")))
-                .register(entries -> entries.accept(SCREWDRIVER.get()));
-        ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("functional_blocks")))
-                .register(entries -> entries.accept(TRANSPARENT_FRAME.get()));
+        addToVanillaTab("tools_and_utilities", SCREWDRIVER.get());
+        addToVanillaTab("functional_blocks", TRANSPARENT_FRAME.get());
+    }
+
+    private static void addToVanillaTab(String tab, Item item) {
+        var key = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace(tab));
+        ItemGroupEvents.modifyEntriesEvent(key).register(entries -> {
+            CreativeModeTab.Output output = entries;
+            output.accept(item);
+        });
     }
 
     private static <T extends Item> Supplier<T> registerItem(String path, T item) {
