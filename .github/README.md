@@ -1,6 +1,6 @@
 # ImageFrame
 
-Place images from HTTP or HTTPS URLs on item frames in Minecraft 1.21.1 with NeoForge or Fabric. The Fabric build requires Fabric API.
+Place images from HTTP or HTTPS URLs on item frames in Minecraft 1.21.1 with NeoForge or Fabric. Install the same `imageframe-universal-<version>.jar` on either loader. Fabric installations also require Fabric API.
 
 - Right-click an item frame with the screwdriver to add or edit an image. Left-click an image with the screwdriver to remove it.
 - Find both items in the ImageFrame tab in Creative mode.
@@ -18,4 +18,4 @@ Open the repository root as a Gradle project in IntelliJ IDEA and use JDK 21. Th
 | NeoForge | `:runClient` | `:runServer` | `build/libs/` |
 | Fabric | `:fabric:runClient` | `:fabric:runServer` | `fabric/build/libs/` |
 
-Run `./gradlew :build :fabric:build` to build both. Development worlds and configuration files are kept in `run/` for NeoForge and `fabric/run/` for Fabric.
+Run `./gradlew universalJar` to build the universal JAR in `build/libs/`. The normal `:build` task also assembles it. Development worlds and configuration files are kept in `run/` for NeoForge and `fabric/run/` for Fabric.

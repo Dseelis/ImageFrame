@@ -1,0 +1,69 @@
+import org.gradle.process.CommandLineArgumentProvider
+
+abstract class UniversalJarArguments implements CommandLineArgumentProvider {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getNeoForgeJar()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getFabricJar()
+
+    @Internal
+    abstract RegularFileProperty getOutputJar()
+
+    @Override
+    Iterable<String> asArguments() {
+        return [
+                neoForgeJar.get().asFile.absolutePath,
+                fabricJar.singleFile.absolutePath,
+                outputJar.get().asFile.absolutePath
+        ]
+    }
+}
+
+sourceSets {
+    universalPackaging {
+        java.srcDir('gradle/packaging')
+    }
+}
+
+configurations {
+    universalFabric {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    universalPackagingImplementation 'org.ow2.asm:asm-commons:9.9'
+    universalFabric project(path: ':fabric', configuration: 'universalFabricJar')
+}
+
+def universalJarFile = layout.buildDirectory.file("libs/${mod_id}-universal-${version}.jar")
+
+tasks.register('universalJar', JavaExec) {
+    group = 'build'
+    description = 'Assembles one distributable JAR for NeoForge and Fabric.'
+    classpath = sourceSets.universalPackaging.runtimeClasspath
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    mainClass = 'com.dseel.imageframe.build.UniversalJar'
+    outputs.file(universalJarFile)
+
+    def arguments = objects.newInstance(UniversalJarArguments)
+    arguments.neoForgeJar.set(tasks.named('jar', Jar).flatMap { it.archiveFile })
+    arguments.fabricJar.from(configurations.universalFabric)
+    arguments.outputJar.set(universalJarFile)
+    argumentProviders.add(arguments)
+
+    dependsOn(tasks.named('jar'), configurations.universalFabric)
+}
+
+tasks.named('assemble') {
+    dependsOn(tasks.named('universalJar'))
+}

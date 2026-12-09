@@ -41,3 +41,14 @@ loom {
         }
     }
 }
+
+configurations {
+    universalFabricJar {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+
+artifacts {
+    universalFabricJar(tasks.named('remapJar'))
+}
