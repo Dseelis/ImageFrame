@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record RemoveImageFramePacket(int entityId) implements CustomPacketPayload {
 
@@ -31,16 +30,13 @@ public record RemoveImageFramePacket(int entityId) implements CustomPacketPayloa
         return TYPE;
     }
 
-    public static void handle(RemoveImageFramePacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) ctx.player();
-            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+    public static void handle(RemoveImageFramePacket pkt, ServerPlayer player) {
+        if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
 
-            ServerLevel level = player.serverLevel();
-            Entity entity = level.getEntity(pkt.entityId());
-            if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
-                FrameAttachments.removeImage(frame);
-            }
-        });
+        ServerLevel level = player.serverLevel();
+        Entity entity = level.getEntity(pkt.entityId());
+        if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
+            FrameAttachments.removeImage(frame);
+        }
     }
 }

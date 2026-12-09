@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.dseel.imageframe.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["MinecraftMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

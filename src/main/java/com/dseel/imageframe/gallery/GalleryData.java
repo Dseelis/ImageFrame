@@ -1,6 +1,5 @@
 package com.dseel.imageframe.gallery;
 
-import com.dseel.imageframe.ImageFrameMod;
 import com.dseel.imageframe.entity.ImageFrameEntity;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -9,12 +8,9 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -24,9 +20,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-@EventBusSubscriber(modid = ImageFrameMod.MODID)
 public class GalleryData extends SavedData {
-    private static final Factory<GalleryData> FACTORY = new Factory<>(GalleryData::new, GalleryData::load);
+    private static final Factory<GalleryData> FACTORY = new Factory<>(GalleryData::new, GalleryData::load,
+            DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
     private final Map<UUID, GalleryEntry> entries = new HashMap<>();
     private final Set<UUID> pendingRemovals = new HashSet<>();
@@ -38,16 +34,14 @@ public class GalleryData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "imageframe_gallery");
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ImageFrameEntity frame) {
+    public static void onEntityLoad(Entity entity, ServerLevel level) {
+        if (entity instanceof ImageFrameEntity frame) {
             get(level.getServer()).put(frame);
         }
     }
 
-    @SubscribeEvent
-    public static void onEntityLeave(EntityLeaveLevelEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof ImageFrameEntity frame
+    public static void onEntityUnload(Entity entity, ServerLevel level) {
+        if (entity instanceof ImageFrameEntity frame
                 && frame.getRemovalReason() != null && frame.getRemovalReason().shouldDestroy()) {
             get(level.getServer()).forget(frame.getUUID());
         }

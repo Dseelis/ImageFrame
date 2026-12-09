@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record SetImagePacket(int entityId, String url, int width, int height, boolean mirrored)
         implements CustomPacketPayload {
@@ -44,24 +43,21 @@ public record SetImagePacket(int entityId, String url, int width, int height, bo
         return TYPE;
     }
 
-    public static void handle(SetImagePacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) ctx.player();
-            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+    public static void handle(SetImagePacket pkt, ServerPlayer player) {
+        if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
 
-            ServerLevel level = player.serverLevel();
-            Entity entity = level.getEntity(pkt.entityId());
+        ServerLevel level = player.serverLevel();
+        Entity entity = level.getEntity(pkt.entityId());
 
-            if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
-                String url = pkt.url().trim();
-                if (!url.isEmpty() && (url.startsWith("http://") || url.startsWith("https://"))) {
-                    frame.setImageUrl(url);
-                    frame.setWidth(pkt.width());
-                    frame.setHeight(pkt.height());
-                    frame.setMirrored(pkt.mirrored());
-                    GalleryData.get(level.getServer()).put(frame);
-                }
+        if (entity instanceof ImageFrameEntity frame && player.canInteractWithEntity(frame, 1.0)) {
+            String url = pkt.url().trim();
+            if (!url.isEmpty() && (url.startsWith("http://") || url.startsWith("https://"))) {
+                frame.setImageUrl(url);
+                frame.setWidth(pkt.width());
+                frame.setHeight(pkt.height());
+                frame.setMirrored(pkt.mirrored());
+                GalleryData.get(level.getServer()).put(frame);
             }
-        });
+        }
     }
 }

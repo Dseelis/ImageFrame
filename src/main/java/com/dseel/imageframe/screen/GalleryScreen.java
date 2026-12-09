@@ -4,13 +4,14 @@ import com.dseel.imageframe.client.ImageCache;
 import com.dseel.imageframe.network.GalleryPagePacket;
 import com.dseel.imageframe.network.GalleryPagePacket.Row;
 import com.dseel.imageframe.network.GalleryRequestPacket;
+import com.dseel.imageframe.network.ModNetwork;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,15 @@ public class GalleryScreen extends Screen {
     public GalleryScreen(GalleryPagePacket page) {
         super(Component.translatable("gui.imageframe.gallery.title"));
         this.page = page;
+    }
+
+    public static void showPage(GalleryPagePacket page) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (page.open()) {
+            minecraft.setScreen(new GalleryScreen(page));
+        } else if (minecraft.screen instanceof GalleryScreen gallery) {
+            gallery.updatePage(page);
+        }
     }
 
     public void updatePage(GalleryPagePacket page) {
@@ -109,7 +119,7 @@ public class GalleryScreen extends Screen {
         if (minecraft != null && minecraft.screen == this) {
             rebuildWidgets();
         }
-        PacketDistributor.sendToServer(new GalleryRequestPacket(page, removeId));
+        ModNetwork.sendToServer(new GalleryRequestPacket(page, removeId));
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.dseel.imageframe.screen;
 
 import com.dseel.imageframe.client.ImageCache;
 import com.dseel.imageframe.entity.ImageFrameEntity;
+import com.dseel.imageframe.network.ModNetwork;
 import com.dseel.imageframe.network.RemoveImageFramePacket;
 import com.dseel.imageframe.network.SetImagePacket;
 import com.dseel.imageframe.network.SpawnImageFramePacket;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.decoration.ItemFrame;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ImageFrameScreen extends Screen {
 
@@ -127,7 +127,7 @@ public class ImageFrameScreen extends Screen {
 
         if (url.startsWith("https://") || url.startsWith("http://")) {
             if (placing) {
-                PacketDistributor.sendToServer(new SpawnImageFramePacket(
+                ModNetwork.sendToServer(new SpawnImageFramePacket(
                         entityId,
                         url,
                         selectedWidth,
@@ -135,7 +135,7 @@ public class ImageFrameScreen extends Screen {
                         isMirrored
                 ));
             } else {
-                PacketDistributor.sendToServer(new SetImagePacket(
+                ModNetwork.sendToServer(new SetImagePacket(
                         entityId,
                         url,
                         selectedWidth,
@@ -149,7 +149,7 @@ public class ImageFrameScreen extends Screen {
     }
 
     private void onRemove() {
-        PacketDistributor.sendToServer(new RemoveImageFramePacket(entityId));
+        ModNetwork.sendToServer(new RemoveImageFramePacket(entityId));
         this.onClose();
     }
 

@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ItemFrame;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record SpawnImageFramePacket(
         int frameId,
@@ -50,34 +49,31 @@ public record SpawnImageFramePacket(
         return TYPE;
     }
 
-    public static void handle(SpawnImageFramePacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) ctx.player();
-            ServerLevel level = player.serverLevel();
+    public static void handle(SpawnImageFramePacket pkt, ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
 
-            if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
+        if (player.isSpectator() || !player.mayBuild() || !ModItems.holdsScrewdriver(player)) return;
 
-            String url = pkt.url().trim();
-            if (!url.startsWith("http://") && !url.startsWith("https://")) return;
+        String url = pkt.url().trim();
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return;
 
-            Entity entity = level.getEntity(pkt.frameId());
-            if (!(entity instanceof ItemFrame itemFrame)
-                    || !player.canInteractWithEntity(itemFrame, 1.0)
-                    || FrameAttachments.findImage(itemFrame) != null) return;
+        Entity entity = level.getEntity(pkt.frameId());
+        if (!(entity instanceof ItemFrame itemFrame)
+                || !player.canInteractWithEntity(itemFrame, 1.0)
+                || FrameAttachments.findImage(itemFrame) != null) return;
 
-            ImageFrameEntity image = new ImageFrameEntity(ModEntityTypes.IMAGE_FRAME.get(), level);
-            image.setPos(itemFrame.getX(), itemFrame.getY(), itemFrame.getZ());
-            image.setFacingDirection(itemFrame.getDirection());
-            image.setImageUrl(url);
-            image.setWidth(pkt.width());
-            image.setHeight(pkt.height());
-            image.setMirrored(pkt.mirrored());
-            image.setStartTime((int) (System.currentTimeMillis() / 50));
-            image.attachTo(itemFrame, player.getUUID());
+        ImageFrameEntity image = new ImageFrameEntity(ModEntityTypes.IMAGE_FRAME.get(), level);
+        image.setPos(itemFrame.getX(), itemFrame.getY(), itemFrame.getZ());
+        image.setFacingDirection(itemFrame.getDirection());
+        image.setImageUrl(url);
+        image.setWidth(pkt.width());
+        image.setHeight(pkt.height());
+        image.setMirrored(pkt.mirrored());
+        image.setStartTime((int) (System.currentTimeMillis() / 50));
+        image.attachTo(itemFrame, player.getUUID());
 
-            if (level.addFreshEntity(image)) {
-                itemFrame.setInvisible(true);
-            }
-        });
+        if (level.addFreshEntity(image)) {
+            itemFrame.setInvisible(true);
+        }
     }
 }

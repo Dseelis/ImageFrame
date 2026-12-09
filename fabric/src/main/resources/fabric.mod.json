@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "imageframe",
+  "version": "${version}",
+  "name": "ImageFrame",
+  "description": "Place images from URLs using a screwdriver and browse them in the in-game gallery.",
+  "authors": ["Dseelis"],
+  "license": "All Rights Reserved",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.dseel.imageframe.ImageFrameMod"],
+    "client": ["com.dseel.imageframe.client.ClientSetup"]
+  },
+  "mixins": ["imageframe.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "fabric-api": ">=0.115.6",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  }
+}

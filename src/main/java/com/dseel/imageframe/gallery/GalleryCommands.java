@@ -1,11 +1,13 @@
 package com.dseel.imageframe.gallery;
 
-import com.dseel.imageframe.ImageFrameMod;
 import com.dseel.imageframe.common.FrameAttachments;
 import com.dseel.imageframe.entity.ImageFrameEntity;
 import com.dseel.imageframe.network.GalleryPagePacket;
 import com.dseel.imageframe.network.GalleryRequestPacket;
+import com.dseel.imageframe.network.ModNetwork;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -13,17 +15,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-@EventBusSubscriber(modid = ImageFrameMod.MODID)
 public class GalleryCommands {
     private static final Comparator<GalleryEntry> ORDER = Comparator
             .comparing(GalleryEntry::dimension)
@@ -32,9 +28,8 @@ public class GalleryCommands {
             .thenComparingInt(entry -> entry.position().getZ())
             .thenComparing(GalleryEntry::id);
 
-    @SubscribeEvent
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("imageframe")
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("imageframe")
                 .executes(context -> open(context.getSource().getPlayerOrException()))
                 .then(Commands.literal("list")
                         .executes(context -> open(context.getSource().getPlayerOrException()))));
@@ -61,9 +56,7 @@ public class GalleryCommands {
         return 1;
     }
 
-    public static void handle(GalleryRequestPacket request, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) return;
-
+    public static void handle(GalleryRequestPacket request, ServerPlayer player) {
         MinecraftServer server = player.serverLevel().getServer();
         GalleryData gallery = GalleryData.get(server);
         if (request.deleteId() != null) {
@@ -108,6 +101,6 @@ public class GalleryCommands {
             rows.add(new GalleryPagePacket.Row(entry.id(), entry.dimension(), entry.position(), entry.url(),
                     entry.width(), entry.height(), entry.mirrored(), canRemove));
         }
-        PacketDistributor.sendToPlayer(player, new GalleryPagePacket(open, page, pageCount, rows));
+        ModNetwork.sendToPlayer(player, new GalleryPagePacket(open, page, pageCount, rows));
     }
 }
